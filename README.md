@@ -1,20 +1,20 @@
-# TTL Bypass for openwrt wireless extender 
+# AP TTL=1 bypass using openwrt as wireless extender/repeater
 
-Simple nftables ttl config that can bypass any wifi anti-tethering and anti-hotspot sharing using openwrt router.
+Simple nftables ttl config that can bypass any wifi anti-tethering and wifi anti-hotspot sharing using openwrt router.
 
 <br>
 
 <div align="center">
-SOURCE ACCESS POINT TTL: 10.0.0.1/20 ttl=1
+SOURCE ACCESS POINT gateway ping: 10.0.0.1/20 ttl=1
 
   👇
 
-Openwrt extender with nftables ttl 64 prerouting
+Openwrt repeater/extender with nftables ttl 64 mangle prerouting
 (ip ttl set 64)
 
 👇
 
-OPENWRT ROUTER ping: 10.0.0.1 ttl=64
+OPENWRT ROUTER WiFi/LAN gateway ping: 10.0.0.1/20 ttl=64
 
 <img src="https://github.com/xiv3r/ttl-bypass/blob/main/fw4-firewall.png">
 <img src="https://github.com/xiv3r/ttl-bypass/blob/main/ttl.png">
@@ -38,7 +38,7 @@ wget -O /etc/nftables.d/ttl-64.nft https://raw.githubusercontent.com/xiv3r/ttl-b
 rm -f /etc/nftables.d/ttl-64.nft && /etc/init.d/firewall restart
 ```
 # Config
-> Path: `vim /etc/nftables.d/ttl-64.nft`
+> Path: `vi /etc/nftables.d/ttl-64.nft`
 
 ```
 chain mangle_prerouting_ttl64 {
@@ -47,55 +47,19 @@ chain mangle_prerouting_ttl64 {
                 ip6 hoplimit set 64
         }
 ```
-> after set restart the firewall to apply
+> restart the firewall to apply 
 ```
 /etc/init.d/firewall restart
 ```
 
-# To Check
-> ping the gateway 10.0.0.1
-```
-ping 10.0.0.1
-```
-
-<details><summary>
-
-# For Iptables (optional)
-</summary>
+# Iptables (optional)
 
 > persistent
 ```
 vi /etc/rc.local
 ```
-> place before the `exit 0`
+> placed before the `exit 0`
 ```
 iptables -t mangle -A PREROUTING -j TTL --ttl-set 64
+ip6tables -t mangle -A PREROUTING -j HL --hl-set 64
 ```
-</details>
-
-<details><summary></summary>
-  
-# For CLI (optional)
-> optional
-```
-wget -qO- https://raw.githubusercontent.com/xiv3r/ttl-bypass/refs/heads/main/ttl64.sh | sh
-```
-# Openwrt ssh CLI
-```
-nft 'add table inet mangle'
-```
-```
-nft 'add chain inet mangle mangle_prerouting_ttl64 { type filter hook prerouting priority 300; policy accept; }'
-```
-```
-nft 'add rule inet mangle mangle_prerouting_ttl64 ip ttl set 64'
-```
-```
-nft 'add rule inet mangle mangle_prerouting_ttl64 ip6 hoplimit set 64'
-```
-
-# Check the rulesets
-```
-nft list ruleset
-```
-</details>
